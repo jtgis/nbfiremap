@@ -7139,7 +7139,7 @@ if (typeof map !== 'undefined' && map && map.on){
       // below 1 ha where most fires land (≤0.1 ha ≈ NWCG Class A, the smallest
       // recorded size).
       const FIRE_SIZE_BINS = [
-        { label: '≤ 0.1 ha',       max: 0.100001 },
+        { label: '≤ 0.1 ha',       max: 0.1 },
         { label: '0.1 – 0.5 ha',   max: 0.5 },
         { label: '0.5 – 1 ha',     max: 1 },
         { label: '1 – 10 ha',      max: 10 },
@@ -7151,7 +7151,9 @@ if (typeof map !== 'undefined' && map && map.on){
         if (!items.length) return '';
         const counts = FIRE_SIZE_BINS.map(() => 0);
         for (const it of items){
-          const ha = sizeOf(it.props || {});
+          // Round to 5 decimals before binning: sizes arrive as float32
+          // artifacts (0.1 ha is stored as 0.10000000149...)
+          const ha = Math.round(sizeOf(it.props || {}) * 1e5) / 1e5;
           let i = FIRE_SIZE_BINS.findIndex(b => ha <= b.max);
           if (i < 0) i = FIRE_SIZE_BINS.length - 1;
           counts[i]++;
