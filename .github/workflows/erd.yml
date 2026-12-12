@@ -31,13 +31,20 @@ jobs:
       - name: Fetch restricted fire data (Playwright)
         shell: python
         run: |
-          """Fetch active_fires, out_fires, sums_table from the restricted ArcGIS dashboard."""
+          """Fetch active_fires, out_fires, sums_table from the restricted ArcGIS dashboard.
+
+          The dashboard's data proxy sometimes answers with an HTML error page
+          (for example when the GNB server behind it is down). When that happens
+          we retry, and if a layer still fails we keep the last good file
+          instead of crashing, so the other data can still update.
+          """
           import os
           import json
           import time
           from playwright.sync_api import sync_playwright
 
           OUTPUT_DIR = "erd"
+          FAILED_LIST = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "failed_sources.txt")
           DASHBOARD_URL = "https://nbdnr.maps.arcgis.com/apps/dashboards/7bb8645cf75c4aa2b7a43a3123f9e17f"
           BASE_URL = "https://utility.arcgis.com/usrsvcs/servers/0bdd2371793b41f6a5dba7ab7cd51152/rest/services/Fire_Dashboards_Restricted/Public_Fires_Restricted_v2/MapServer"
 
@@ -59,10 +66,28 @@ jobs:
           ]
 
           CRS_BLOCK = {"type": "name", "properties": {"name": "EPSG:4326"}}
+          ATTEMPTS = 3
+          RETRY_WAIT_S = [0, 30, 90]  # wait before each attempt
+
+          # Returns the raw response so a non-JSON (HTML) answer doesn't throw in the page.
+          FETCH_JS = """async (url) => {
+              const resp = await fetch(url);
+              return {
+                  ok: resp.ok,
+                  status: resp.status,
+                  contentType: resp.headers.get("content-type") || "",
+                  text: await resp.text(),
+              };
+          }"""
 
           def log(msg):
               ts = time.strftime("%H:%M:%S", time.gmtime())
               print(f"[{ts}] {msg}", flush=True)
+
+          def record_failure(name, reason):
+              print(f"::warning title=Fire data not updated::{name}: {reason}", flush=True)
+              with open(FAILED_LIST, "a", encoding="utf-8") as f:
+                  f.write(f"{name}: {reason}\n")
 
           def add_timestamp(data, fmt):
               ts = int(time.time())
@@ -71,44 +96,80 @@ jobs:
                   if key in f:
                       f[key]["FETCHED_FROM_ERD"] = ts
 
-          os.makedirs(OUTPUT_DIR, exist_ok=True)
+          def parse_response(resp):
+              """Return parsed JSON, or raise with a short reason."""
+              snippet = resp["text"][:80].replace("\n", " ").strip()
+              if not resp["ok"]:
+                  raise ValueError(f"HTTP {resp['status']} ({snippet!r})")
+              try:
+                  data = json.loads(resp["text"])
+              except json.JSONDecodeError:
+                  raise ValueError(f"not JSON, content-type {resp['contentType']!r} ({snippet!r})")
+              if not isinstance(data, dict):
+                  raise ValueError("unexpected JSON shape")
+              if data.get("error"):
+                  raise ValueError(f"ArcGIS error {data['error']}")
+              if "features" not in data:
+                  raise ValueError("response has no 'features'")
+              return data
 
-          with sync_playwright() as p:
-              browser = p.chromium.launch(headless=True)
-              context = browser.new_context()
-              page = context.new_page()
-
+          def load_dashboard(page):
               log("Loading dashboard to establish session...")
               page.goto(DASHBOARD_URL, wait_until="networkidle", timeout=120_000)
               page.wait_for_timeout(5_000)
               log("Session established.")
 
+          os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+          try:
+              with sync_playwright() as p:
+                  browser = p.chromium.launch(headless=True)
+                  context = browser.new_context()
+                  page = context.new_page()
+                  load_dashboard(page)
+
+                  for layer in LAYERS:
+                      fmt = layer["format"]
+                      query_url = f"{BASE_URL}/{layer['id']}/query?{QUERY_PARAMS_BASE}&f={fmt}"
+                      data, last_error = None, "unknown error"
+
+                      for attempt in range(1, ATTEMPTS + 1):
+                          if RETRY_WAIT_S[attempt - 1]:
+                              log(f"  waiting {RETRY_WAIT_S[attempt - 1]}s before retrying...")
+                              time.sleep(RETRY_WAIT_S[attempt - 1])
+                              try:
+                                  load_dashboard(page)  # refresh the session before a retry
+                              except Exception as e:
+                                  log(f"  dashboard reload failed: {e}")
+                          log(f"Fetching {layer['label']} (layer {layer['id']}), attempt {attempt}...")
+                          try:
+                              data = parse_response(page.evaluate(FETCH_JS, query_url))
+                              break
+                          except Exception as e:
+                              last_error = str(e)
+                              log(f"  failed: {last_error}")
+
+                      if data is None:
+                          record_failure(layer["filename"], f"kept previous file; {last_error}")
+                          continue
+
+                      if fmt == "geojson":
+                          data["crs"] = CRS_BLOCK
+
+                      add_timestamp(data, fmt)
+                      count = len(data.get("features", []))
+
+                      path = os.path.join(OUTPUT_DIR, layer["filename"])
+                      with open(path, "w", encoding="utf-8") as f:
+                          json.dump(data, f, ensure_ascii=False, indent=2)
+                          f.write("\n")
+                      log(f"  Wrote {path} ({count} features)")
+
+                  browser.close()
+          except Exception as e:
+              log(f"Dashboard session failed: {e}")
               for layer in LAYERS:
-                  fmt = layer["format"]
-                  query_url = f"{BASE_URL}/{layer['id']}/query?{QUERY_PARAMS_BASE}&f={fmt}"
-                  log(f"Fetching {layer['label']} (layer {layer['id']})...")
-
-                  data = page.evaluate(
-                      """async (url) => {
-                          const resp = await fetch(url);
-                          return await resp.json();
-                      }""",
-                      query_url,
-                  )
-
-                  if fmt == "geojson":
-                      data["crs"] = CRS_BLOCK
-
-                  add_timestamp(data, fmt)
-                  count = len(data.get("features", []))
-
-                  path = os.path.join(OUTPUT_DIR, layer["filename"])
-                  with open(path, "w", encoding="utf-8") as f:
-                      json.dump(data, f, ensure_ascii=False, indent=2)
-                      f.write("\n")
-                  log(f"  Wrote {path} ({count} features)")
-
-              browser.close()
+                  record_failure(layer["filename"], f"kept previous file; dashboard session failed: {e}")
 
           log("Restricted layers done.")
 
@@ -124,6 +185,7 @@ jobs:
           import requests
 
           OUTPUT_DIR = "erd"
+          FAILED_LIST = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "failed_sources.txt")
           TIMEOUT = 90
           RETRIES = 3
 
@@ -144,8 +206,13 @@ jobs:
               ts = time.strftime("%H:%M:%S", time.gmtime())
               print(f"[{ts}] {msg}", flush=True)
 
-          def fetch_json(url: str, params: dict, label: str) -> dict:
-              """Fetch JSON from URL with retries."""
+          def record_failure(name: str, reason: str) -> None:
+              print(f"::warning title=Fire data not updated::{name}: {reason}", flush=True)
+              with open(FAILED_LIST, "a", encoding="utf-8") as f:
+                  f.write(f"{name}: {reason}\n")
+
+          def fetch_json(url: str, params: dict, label: str):
+              """Fetch JSON from URL with retries. Returns None if every attempt fails."""
               for attempt in range(1, RETRIES + 1):
                   try:
                       log(f"  {label}: GET (attempt {attempt})")
@@ -154,11 +221,11 @@ jobs:
                       return r.json()
                   except Exception as e:
                       log(f"  {label}: Error - {e}")
-                      time.sleep(1 * attempt)
-              return {}
+                      time.sleep(5 * attempt)
+              return None
 
-          def fetch_arcgis_geojson(url: str, label: str) -> dict:
-              """Fetch GeoJSON from ArcGIS REST endpoint."""
+          def fetch_arcgis_geojson(url: str, label: str):
+              """Fetch GeoJSON from ArcGIS REST endpoint. Returns None on failure."""
               params = {
                   "where": "1=1",
                   "outFields": "*",
@@ -167,15 +234,17 @@ jobs:
                   "f": "geojson",
               }
               data = fetch_json(url, params, label)
+              if data is None:
+                  return None
               
               # Check for ArcGIS error
               if data.get("error"):
                   log(f"  {label}: ArcGIS error - {data['error']}")
-                  return {"type": "FeatureCollection", "features": []}
+                  return None
               
               if data.get("type") != "FeatureCollection":
                   log(f"  {label}: Invalid GeoJSON response")
-                  return {"type": "FeatureCollection", "features": []}
+                  return None
               
               return data
 
@@ -188,10 +257,12 @@ jobs:
                   "f": "json",
               }
               data = fetch_json(url, params, label)
+              if data is None:
+                  return None
               
               if data.get("error"):
                   log(f"  {label}: ArcGIS error - {data['error']}")
-                  return {"features": []}
+                  return None
               
               return data
 
@@ -316,10 +387,14 @@ jobs:
 
           os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-          # Fetch GeoJSON layers
+          # Fetch GeoJSON layers (on failure keep the last good file rather than
+          # replacing it with an empty one, which would show "no fires" on the map)
           for name, url in GEOJSON_LAYERS.items():
               log(f"Fetching {name}...")
               data = fetch_arcgis_geojson(url, name)
+              if data is None:
+                  record_failure(f"{name}.geojson", "kept previous file; source unavailable")
+                  continue
               data = add_timestamp(data)
               write_json(os.path.join(OUTPUT_DIR, f"{name}.geojson"), data)
               log(f"  Features: {len(data.get('features', []))}")
@@ -327,7 +402,11 @@ jobs:
           # Parse PDF
           log("Parsing activity summary PDF...")
           pdf_data = parse_pdf(PDF_CONFIG["url"])
-          write_json(os.path.join(OUTPUT_DIR, PDF_CONFIG["output"]), pdf_data)
+          pdf_path = os.path.join(OUTPUT_DIR, PDF_CONFIG["output"])
+          if pdf_data.get("error") and os.path.exists(pdf_path):
+              record_failure(PDF_CONFIG["output"], f"kept previous file; {pdf_data['error']}")
+          else:
+              write_json(pdf_path, pdf_data)
 
           log("Done")
 
@@ -344,3 +423,15 @@ jobs:
           else
             echo "No changes to commit"
           fi
+
+      # Runs after the commit so whatever did update is saved, but still marks
+      # the run as failed so a lasting outage isn't missed.
+      - name: Report sources that did not update
+        run: |
+          FAILED="$RUNNER_TEMP/failed_sources.txt"
+          if [ -s "$FAILED" ]; then
+            echo "These sources could not be fetched; their previous files were kept:"
+            cat "$FAILED"
+            exit 1
+          fi
+          echo "All sources updated."
