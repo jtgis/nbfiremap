@@ -87,7 +87,7 @@ jobs:
           def record_failure(name, reason):
               print(f"::warning title=Fire data not updated::{name}: {reason}", flush=True)
               with open(FAILED_LIST, "a", encoding="utf-8") as f:
-                  f.write(f"{name}: {reason}\n")
+                  f.write(f"{name}: {' '.join(str(reason).split())}\n")
 
           def add_timestamp(data, fmt):
               ts = int(time.time())
@@ -209,7 +209,7 @@ jobs:
           def record_failure(name: str, reason: str) -> None:
               print(f"::warning title=Fire data not updated::{name}: {reason}", flush=True)
               with open(FAILED_LIST, "a", encoding="utf-8") as f:
-                  f.write(f"{name}: {reason}\n")
+                  f.write(f"{name}: {' '.join(str(reason).split())}\n")
 
           def fetch_json(url: str, params: dict, label: str):
               """Fetch JSON from URL with retries. Returns None if every attempt fails."""
@@ -424,14 +424,28 @@ jobs:
             echo "No changes to commit"
           fi
 
-      # Runs after the commit so whatever did update is saved, but still marks
-      # the run as failed so a lasting outage isn't missed.
+      # Runs after the commit so whatever did update is saved. A source server
+      # being down only warns; any other error still marks the run as failed.
       - name: Report sources that did not update
         run: |
           FAILED="$RUNNER_TEMP/failed_sources.txt"
-          if [ -s "$FAILED" ]; then
-            echo "These sources could not be fetched; their previous files were kept:"
-            cat "$FAILED"
+          if [ ! -s "$FAILED" ]; then
+            echo "All sources updated."
+            exit 0
+          fi
+          # A source server that is down (5xx, timeout, dropped connection,
+          # rate limit) is an outage on their side: warn and retry next run.
+          # Any other error (bad URL, changed data format, ...) means something
+          # needs fixing here, so it still fails the run.
+          OUTAGE='\b5[0-9]{2} Server Error|HTTP 5[0-9]{2}\b|\b429\b|Too Many Requests|Bad Gateway|Service Unavailable|Gateway Time-?out|[Tt]imed? ?out|[Tt]imeout|ConnectionError|Connection (reset|refused|aborted)|RemoteDisconnected|Max retries exceeded'
+          while IFS= read -r line; do
+            echo "::warning title=Source server down::$line"
+          done < <(grep -E "$OUTAGE" "$FAILED" || true)
+          REAL=$(grep -vE "$OUTAGE" "$FAILED" || true)
+          if [ -n "$REAL" ]; then
+            while IFS= read -r line; do
+              echo "::error title=Source failed::$line"
+            done <<< "$REAL"
             exit 1
           fi
-          echo "All sources updated."
+          echo "Only server outages: previous files were kept and will refresh on the next run."
