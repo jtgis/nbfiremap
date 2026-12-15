@@ -261,7 +261,7 @@ jobs:
           os.makedirs(CWFIS_DIR, exist_ok=True)
           os.makedirs(ERD_DIR, exist_ok=True)
 
-          failures = []
+          failures = {}  # source name -> reason it failed
 
           def already_archived(path: str) -> bool:
               """A second run on the same day only fills in what is missing."""
@@ -339,7 +339,7 @@ jobs:
 
                           if data is None:
                               log(f"  FAILED: {last_error}")
-                              failures.append(name)
+                              failures[name] = last_error
                               continue
 
                           if fmt == "geojson":
@@ -353,7 +353,8 @@ jobs:
                       browser.close()
               except Exception as e:
                   log(f"Playwright session failed: {e}")
-                  failures.extend(l["name"] for l in pending if l["name"] not in failures)
+                  for l in pending:
+                      failures.setdefault(l["name"], f"browser session failed: {e}")
 
           # ---- Fetch public layers ----
           for name, config in DATASETS.items():
@@ -376,7 +377,7 @@ jobs:
                   
               except Exception as e:
                   log(f"  FAILED: {e}")
-                  failures.append(name)
+                  failures[name] = str(e)
 
           # Archive ERD JSON sources (sums_table + GNBfireActSum)
           for name, cfg in ERD_JSON_SOURCES.items():
@@ -431,14 +432,14 @@ jobs:
                       log(f"  SKIPPED (optional, source unavailable): {e}")
                   else:
                       log(f"  FAILED: {e}")
-                      failures.append(name)
+                      failures[name] = str(e)
 
           # Don't stop here: the files that did download still get committed below.
           # The last step marks the run as failed if anything is missing.
           if failures:
               log(f"Failures: {failures}")
               with open(FAILED_LIST, "w", encoding="utf-8") as f:
-                  f.write("\n".join(failures) + "\n")
+                  f.write("".join(f"{n}: {' '.join(str(r).split())}\n" for n, r in failures.items()))
 
           log("Done")
 
@@ -519,12 +520,26 @@ jobs:
       - name: Report sources that were not archived
         run: |
           FAILED="$RUNNER_TEMP/failed_sources.txt"
-          if [ -s "$FAILED" ]; then
-            echo "::warning title=Archive incomplete::These sources were not archived today and will be retried on the next run:"
-            cat "$FAILED"
+          if [ ! -s "$FAILED" ]; then
+            echo "All sources archived."
+            exit 0
+          fi
+          # A source server that is down (5xx, timeout, dropped connection,
+          # rate limit) is an outage on their side: warn and retry next run.
+          # Any other error (bad URL, changed data format, ...) means something
+          # needs fixing here, so it still fails the run.
+          OUTAGE='\b5[0-9]{2} Server Error|HTTP 5[0-9]{2}\b|\b429\b|Too Many Requests|Bad Gateway|Service Unavailable|Gateway Time-?out|[Tt]imed? ?out|[Tt]imeout|ConnectionError|Connection (reset|refused|aborted)|RemoteDisconnected|Max retries exceeded'
+          while IFS= read -r line; do
+            echo "::warning title=Source server down::$line"
+          done < <(grep -E "$OUTAGE" "$FAILED" || true)
+          REAL=$(grep -vE "$OUTAGE" "$FAILED" || true)
+          if [ -n "$REAL" ]; then
+            while IFS= read -r line; do
+              echo "::error title=Source failed::$line"
+            done <<< "$REAL"
             exit 1
           fi
-          echo "All sources archived."
+          echo "Only server outages: those sources will be retried on the next run."
 
       - name: Upload archive artifact
         if: always()
