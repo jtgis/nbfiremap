@@ -404,7 +404,9 @@ jobs:
           pdf_data = parse_pdf(PDF_CONFIG["url"])
           pdf_path = os.path.join(OUTPUT_DIR, PDF_CONFIG["output"])
           if pdf_data.get("error") and os.path.exists(pdf_path):
-              record_failure(PDF_CONFIG["output"], f"kept previous file; {pdf_data['error']}")
+              # This PDF has been unreachable since spring 2026. It is optional:
+              # keep the previous file and don't count it as a failed source.
+              log(f"  SKIPPED (optional, kept previous file): {pdf_data['error']}")
           else:
               write_json(pdf_path, pdf_data)
 
