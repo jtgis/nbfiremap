@@ -3657,7 +3657,9 @@
 
       // Start / reset view: fixed centre and zoom, matching nbmap.ca
       const fitProvinceToView = ({ animate=false } = {}) => {
-        map.setView(INITIAL_VIEW.center, INITIAL_VIEW.zoom, { animate });
+        // Phones get one level further out so the whole province fits
+        const zoom = Math.min(innerWidth, innerHeight) < 600 ? INITIAL_VIEW.zoom - 1 : INITIAL_VIEW.zoom;
+        map.setView(INITIAL_VIEW.center, zoom, { animate });
       };
 
       // ---- Local fires (GeoJSON) + clustering -------------------------------
