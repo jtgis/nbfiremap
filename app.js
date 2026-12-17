@@ -29,7 +29,8 @@
  * ===========================================================================
  */
 
-window.addEventListener('DOMContentLoaded', () => {
+// Start once the DOM is ready (or straight away if this file was loaded late as the app.min.js fallback)
+(function (start) { if (window.__nbDomReady) start(); else window.addEventListener('DOMContentLoaded', start); })(() => {
   'use strict';
 
   // ===========================================================================
@@ -156,6 +157,7 @@ window.addEventListener('DOMContentLoaded', () => {
           ['viirsPane', 414],
           ['weatherPane', 640],
           ['aqiPane', 416],
+          ['cityLabelPane', 590],   // city/town names: above overlays, below fire markers (600+)
           ['firesPane', 650],
           ['planesPane', 1000, true] // third element indicates pointer-events: auto
         ],
@@ -205,7 +207,106 @@ window.addEventListener('DOMContentLoaded', () => {
       });
 
       // ===========================================================================
-      // DISCLAIMER POPUP (shown once per session on page load)
+      // LANGUAGE (EN/FR) — covers the map chrome, fire popups and Nearby Fires.
+      // The fire summary, help and history panels stay in English.
+      // ===========================================================================
+      const I18N = {
+        en: {
+          st_oc:'Out Of Control', st_oc_s:'Out of Ctrl', st_mon:'Being Monitored', st_mon_s:'Monitored',
+          st_cont:'Contained', st_uc:'Under Control', st_uc_s:'Under Ctrl', st_pat:'Being Patrolled', st_pat_s:'Patrolled',
+          bb_no:'No burn', bb_restr_l:'Restricted 8 p.m.–8 a.m.', bb_restr:'Restricted', bb_time:'8 p.m.–8 a.m.', bb_ok:'Burn permitted',
+          act_fw:'nb fire watch', act_sum:'fire summary', act_hist:'history', act_help:'help',
+          disc_title:'Disclaimer',
+          disc_p1:'<strong>nbfiremap</strong> is an <strong>unofficial</strong>, community-made project and is not affiliated with, endorsed by, or connected to any government agency.',
+          disc_p2:'Information displayed may be inaccurate, incomplete, or delayed. Always refer to official sources for critical decisions.',
+          disc_p3:'In an emergency call <strong>911</strong>. Evacuation orders come from official alerts — not this map.',
+          disc_go:'Proceed to nbfiremap', disc_fw:'Go to NB Fire Watch', disc_off:'Official',
+          nb_title:'Nearby Fires', close:'Close', your_loc:'Your location',
+          nb_none:'No active fires within 30&nbsp;km.', nb_within:'Active fires within 30&nbsp;km:',
+          loc_finding:'Finding your location…', loc_err:'Couldn’t get your location — check location permission for this site.',
+          loc_unsupported:'Location isn’t available in this browser.', loc_tip:'Your location — tap to see nearby fires',
+          ds_loading:'Loading fires…', ds_none:'No active fires', ds_one:'1 active fire', ds_many:'{n} active fires',
+          ds_updated:'updated {t}', ds_old:'data may be out of date', ds_fail:'Fire data didn’t load — tap to retry',
+          ago_min:'{n} min ago', ago_hr:'{n} h ago', ago_now:'just now',
+          emg_html:'<b>Emergency? Call 911.</b> Evacuation orders and alerts come from official sources: <a href="https://www.gnb.ca/en/topic/laws-safety/emergency-preparedness-alerts.html" target="_blank" rel="noopener">NB Emergency Measures</a> · <a href="https://www.alertready.ca/" target="_blank" rel="noopener">Alert Ready</a> · <a href="https://www.gnb.ca/en/topic/laws-safety/emergency-preparedness-alerts/fire-watch.html" target="_blank" rel="noopener">NB Fire Watch</a>',
+          pp_area:'Area', pp_cont:'Contained', pp_cause:'Cause', pp_det:'Detected', pp_upd:'Status updated', pp_ext:'Extinguished',
+          pp_res:'Resources', pp_src:'Source: NB Natural Resources', pp_unknown:'Unknown', pp_nodata:'No data', pp_loading:'Loading…',
+          smoke_na:'Smoke forecast temporarily unavailable', lang_btn:'FR', lang_title:'Français', lang_aria:'Afficher en français'
+        },
+        fr: {
+          st_oc:'Hors de contrôle', st_oc_s:'Hors contrôle', st_mon:'Sous surveillance', st_mon_s:'Surveillé',
+          st_cont:'Contenu', st_uc:'Maîtrisé', st_uc_s:'Maîtrisé', st_pat:'Patrouillé', st_pat_s:'Patrouillé',
+          bb_no:'Interdit', bb_restr_l:'Restreint 20 h – 8 h', bb_restr:'Restreint', bb_time:'20 h – 8 h', bb_ok:'Permis',
+          act_fw:'surveillance des feux', act_sum:'sommaire', act_hist:'historique', act_help:'aide',
+          disc_title:'Avis',
+          disc_p1:'<strong>nbfiremap</strong> est un projet <strong>non officiel</strong> et communautaire, sans lien avec aucun organisme gouvernemental ni approuvé par celui-ci.',
+          disc_p2:'Les renseignements affichés peuvent être inexacts, incomplets ou en retard. Consultez toujours les sources officielles pour les décisions importantes.',
+          disc_p3:'En cas d’urgence, composez le <strong>911</strong>. Les ordres d’évacuation proviennent des alertes officielles — pas de cette carte.',
+          disc_go:'Continuer vers nbfiremap', disc_fw:'Surveillance des feux du N.-B.', disc_off:'Officiel',
+          nb_title:'Feux à proximité', close:'Fermer', your_loc:'Votre position',
+          nb_none:'Aucun feu actif dans un rayon de 30&nbsp;km.', nb_within:'Feux actifs dans un rayon de 30&nbsp;km :',
+          loc_finding:'Recherche de votre position…', loc_err:'Position introuvable — vérifiez l’autorisation de localisation pour ce site.',
+          loc_unsupported:'La localisation n’est pas offerte dans ce navigateur.', loc_tip:'Votre position — touchez pour voir les feux à proximité',
+          ds_loading:'Chargement des feux…', ds_none:'Aucun feu actif', ds_one:'1 feu actif', ds_many:'{n} feux actifs',
+          ds_updated:'mis à jour {t}', ds_old:'données possiblement périmées', ds_fail:'Données non chargées — touchez pour réessayer',
+          ago_min:'il y a {n} min', ago_hr:'il y a {n} h', ago_now:'à l’instant',
+          emg_html:'<b>Urgence? Composez le 911.</b> Les ordres d’évacuation et les alertes proviennent des sources officielles : <a href="https://www.gnb.ca/fr/sujet/lois-securite/preparation-mesures-urgence-alertes.html" target="_blank" rel="noopener">OMU du N.-B.</a> · <a href="https://www.alertready.ca/fr/" target="_blank" rel="noopener">En Alerte</a> · <a href="https://www.gnb.ca/en/topic/laws-safety/emergency-preparedness-alerts/fire-watch.html" target="_blank" rel="noopener">Surveillance des feux</a>',
+          pp_area:'Superficie', pp_cont:'Contenu', pp_cause:'Cause', pp_det:'Détecté', pp_upd:'Statut mis à jour', pp_ext:'Éteint',
+          pp_res:'Ressources', pp_src:'Source : Ressources naturelles N.-B.', pp_unknown:'Inconnue', pp_nodata:'Aucune donnée', pp_loading:'Chargement…',
+          smoke_na:'Prévision de fumée temporairement indisponible', lang_btn:'EN', lang_title:'English', lang_aria:'Show in English'
+        }
+      };
+      let LANG = (() => {
+        try { const v = localStorage.getItem('lang'); if (v === 'en' || v === 'fr') return v; } catch {}
+        return /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en';
+      })();
+      const i18n = (key, vars) => {
+        let s = (I18N[LANG] && I18N[LANG][key]) ?? I18N.en[key] ?? key;
+        if (vars) for (const k in vars) s = s.replace(`{${k}}`, vars[k]);
+        return s;
+      };
+      // Status label for the current language (data keys are English, lower-case)
+      const STATUS_I18N_KEY = { 'out of control':'st_oc', 'being monitored':'st_mon', 'contained':'st_cont', 'under control':'st_uc', 'being patrolled':'st_pat', 'extinguished':'pp_ext', 'out':'pp_ext' };
+      const statusText = (s) => {
+        const key = STATUS_I18N_KEY[String(s || '').trim().toLowerCase()];
+        return key ? i18n(key) : String(s || '');
+      };
+      const langListeners = [];
+      function applyLanguage() {
+        document.documentElement.lang = LANG;
+        document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = i18n(el.dataset.i18n); });
+        document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = i18n(el.dataset.i18nHtml); });
+        const btn = document.getElementById('langToggle');
+        if (btn) {
+          btn.textContent = i18n('lang_btn');
+          btn.title = i18n('lang_title');
+          btn.setAttribute('aria-label', i18n('lang_aria'));
+          btn.setAttribute('lang', LANG === 'fr' ? 'en' : 'fr');
+        }
+        langListeners.forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
+      }
+      document.getElementById('langToggle')?.addEventListener('click', () => {
+        LANG = LANG === 'fr' ? 'en' : 'fr';
+        try { localStorage.setItem('lang', LANG); } catch {}
+        applyLanguage();
+      });
+      applyLanguage();
+
+      // Shared "official sources" note for the help, summary and Nearby Fires panels
+      const emergencyNoteHTML = () => `<div class="emergency-note"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><div>${i18n('emg_html')}</div></div>`;
+
+      // Small global toast
+      function notify(msg, ms = 3200) {
+        let el = document.querySelector('.share-toast');
+        if (!el) { el = document.createElement('div'); el.className = 'share-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._tid);
+        el._tid = setTimeout(() => el.classList.remove('show'), ms);
+      }
+
+      // ===========================================================================
+      // DISCLAIMER POPUP (remembered for 30 days once accepted)
       // ===========================================================================
       (function initDisclaimer() {
         const overlay = document.getElementById('disclaimerOverlay');
@@ -216,6 +317,7 @@ window.addEventListener('DOMContentLoaded', () => {
           if (e) e.preventDefault();
           overlay.style.display = 'none';
           overlay.hidden = true;
+          try { localStorage.setItem('disclaimerAcceptedAt', String(Date.now())); } catch {}
         }
 
         proceedBtn.addEventListener('click', closeDisclaimer);
@@ -2200,7 +2302,7 @@ window.addEventListener('DOMContentLoaded', () => {
           const detectedMs = getDetectedMs(props);
           const statusDate = props.FIRE_STAT_DATE ? parseDateFlexible(props.FIRE_STAT_DATE) : null;
           
-          let dateLabel = isOutFire ? 'Extinguished' : 'Updated by ERD';
+          let dateLabel = isOutFire ? i18n('pp_ext') : i18n('pp_upd');
           let dateValue = statusDate;
           
           // For out fires, prefer extinguished date if available, otherwise fall back to status date
@@ -2232,7 +2334,7 @@ window.addEventListener('DOMContentLoaded', () => {
               gnbActivityHTML = `
                 <div class="resource-box">
                   <div class="resource-label">
-                    <strong>Resources:</strong> ${resources.join(' • ')}
+                    <strong>${i18n('pp_res')}:</strong> ${resources.join(' • ')}
                   </div>
                 </div>
               `;
@@ -2247,11 +2349,11 @@ window.addEventListener('DOMContentLoaded', () => {
               <div class="popup-body">
                 <div class="detail-row">
                   <span class="status-badge">
-                    <span class="dot" style="background:${getStatusColor(status)}"></span>${escHTML(status)}
+                    <span class="dot" style="background:${getStatusColor(status)}"></span>${escHTML(statusText(status))}
                   </span>
                 </div>
-                <div class="detail-row"><b>Area:</b> ${size.toFixed(1)} ha</div>
-                ${showContained ? `<div class="detail-row"><b>Contained:</b> ${pctStr}</div>` : ''}
+                <div class="detail-row"><b>${i18n('pp_area')}:</b> ${size.toFixed(1)} ha</div>
+                ${showContained ? `<div class="detail-row"><b>${i18n('pp_cont')}:</b> ${pctStr}</div>` : ''}
                 ${(() => {
                   const rawCause = erdLocation?.FIELD_AGENCY_FIRE_CAUSE;
                   const cleanedCause = cleanFireCause(rawCause);
@@ -2260,17 +2362,17 @@ window.addEventListener('DOMContentLoaded', () => {
                   if (cleanedCause) {
                     causeDisplay = cleanedCause;
                   } else if (rawCause && rawCause.trim() && rawCause.trim() !== '/' && rawCause.trim() !== ' / ') {
-                    causeDisplay = 'Unknown';
+                    causeDisplay = i18n('pp_unknown');
                   } else {
-                    causeDisplay = 'No data';
+                    causeDisplay = i18n('pp_nodata');
                   }
-                  return `<div class="detail-row"><b>Cause:</b> ${escHTML(causeDisplay)}</div>`;
+                  return `<div class="detail-row"><b>${i18n('pp_cause')}:</b> ${escHTML(causeDisplay)}</div>`;
                 })()}
-                ${detectedMs ? `<div class="detail-row"><b>Detected:</b> ${fmtDateTime(detectedMs)}</div>` : ''}
+                ${detectedMs ? `<div class="detail-row"><b>${i18n('pp_det')}:</b> ${fmtDateTime(detectedMs)}</div>` : ''}
                 ${dateValue ? `<div class="detail-row"><b>${dateLabel}:</b> ${fmtDateTime(dateValue)}</div>` : ''}
                 ${gnbActivityHTML}
                 ${retrievedStr ? `<div class="popup-footer">
-                  Downloaded from ERD • ${retrievedStr}
+                  ${i18n('pp_src')} • ${retrievedStr}
                 </div>` : ''}
               </div>
             </div>
@@ -2282,7 +2384,7 @@ window.addEventListener('DOMContentLoaded', () => {
          */
         function bindFirePopup(props, layer, explicitStatus, isOutFire = false) {
           // Create popup with loading placeholder and async update
-          layer.bindPopup('<div class="fire-popup"><div class="popup-body" style="text-align:center">Loading\u2026</div></div>', { 
+          layer.bindPopup(`<div class="fire-popup"><div class="popup-body" style="text-align:center">${i18n('pp_loading')}</div></div>`, { 
             maxWidth: 280, 
             minWidth: 200,
             maxHeight: 350,
@@ -2294,9 +2396,12 @@ window.addEventListener('DOMContentLoaded', () => {
           });
           
           // Update popup content when opened (cached after first build)
-          let _cachedPopup = null;
+          let _cachedPopup = null, _cachedLang = null;
           layer.on('popupopen', async () => {
-            if (!_cachedPopup) _cachedPopup = await createFirePopupContent(props, explicitStatus, isOutFire);
+            if (!_cachedPopup || _cachedLang !== LANG) {
+              _cachedLang = LANG;
+              _cachedPopup = await createFirePopupContent(props, explicitStatus, isOutFire);
+            }
             layer.setPopupContent(_cachedPopup);
           });
           
@@ -3519,7 +3624,10 @@ window.addEventListener('DOMContentLoaded', () => {
       // ---- Quick location click-catcher → nearby fires ----------------------
       const userLocLayer = LayerManager.creation.createLayerGroup('planesPane').addTo(map);
       let userLocMarker = null;
-      function gpsToFires(latlng) { cityToFires('Your Location', latlng); }
+      function gpsToFires(latlng) { cityToFires(i18n('your_loc'), latlng); }
+      let showNearbyOnLocate = false;   // set by the locate button
+      // Language switch: close any open popup (it rebuilds in the new language on reopen)
+      langListeners.push(() => { map.closePopup(); userLocMarker?.setTooltipContent(i18n('loc_tip')); });
       function upsertUserLoc(latlng) {
         if (userLocMarker) { userLocMarker.setLatLng(latlng); return; }
         // Use blue dot location marker like standard GPS indicators
@@ -3532,12 +3640,20 @@ window.addEventListener('DOMContentLoaded', () => {
           fillOpacity: 1,
           pane: 'planesPane'
         })
-          .bindTooltip('Your location — tap to see nearby fires', { direction: 'top', offset: [0, -10] })
+          .bindTooltip(i18n('loc_tip'), { direction: 'top', offset: [0, -10] })
           .on('click', () => gpsToFires(userLocMarker.getLatLng()))
           .addTo(userLocLayer);
       }
-      map.on('locationfound', (e) => { if (e?.latlng) upsertUserLoc(e.latlng); });
-      map.on('locationerror', () => { LayerManager.layerState.clearLayerGroup(userLocLayer); userLocMarker = null; });
+      map.on('locationfound', (e) => {
+        if (!e?.latlng) return;
+        upsertUserLoc(e.latlng);
+        // After the locate button: list nearby fires right away and frame them with the user
+        if (showNearbyOnLocate) { showNearbyOnLocate = false; gpsToFires(e.latlng); }
+      });
+      map.on('locationerror', () => {
+        LayerManager.layerState.clearLayerGroup(userLocLayer); userLocMarker = null;
+        if (showNearbyOnLocate) { showNearbyOnLocate = false; notify(i18n('loc_err'), 5000); }
+      });
 
       const fitProvinceToView = ({ animate=false } = {}) => {
         const padX = Math.round(innerWidth  * 0.04);
@@ -3622,8 +3738,59 @@ window.addEventListener('DOMContentLoaded', () => {
 
           applyFireFilter();
           refreshSummary().catch(e => console.error('Failed to refresh summary:', e));
-        } catch (e) { console.error('Loading local fires failed:', e); }
+          updateDataStatus(activeData, outData);
+        } catch (e) {
+          console.error('Loading local fires failed:', e);
+          dataStatusState = { failed: true };
+          renderDataStatus();
+        }
       }
+
+      // ---- Data freshness line (bottom panel) -------------------------------
+      // "N active fires · updated 25 min ago" — turns amber when the sync looks
+      // stalled (source outage or missed runs). Tapping it reloads the page to pull the latest data.
+      const DATA_STALE_MS = 12 * 60 * 60 * 1000;   // GitHub runs the 'hourly' sync every few hours in practice
+      let dataStatusState = null;
+      function updateDataStatus(activeData, outData) {
+        const feats = [...(activeData?.features || [])];
+        const active = feats.filter(f => {
+          const st = norm(f?.properties?.FIRE_STAT_DESC_E || '');
+          return st && st !== 'out' && st !== 'extinguished';
+        }).length;
+        let newest = null;
+        for (const f of [...feats, ...(outData?.features || [])]) {
+          const v = Number(f?.properties?.FETCHED_FROM_ERD);
+          if (!Number.isFinite(v) || v <= 0) continue;
+          const ms = v < 1e12 ? v * 1000 : v;
+          if (newest == null || ms > newest) newest = ms;
+        }
+        dataStatusState = { active, newest };
+        renderDataStatus();
+      }
+      function renderDataStatus() {
+        const btn = D.getElementById('dataStatus');
+        const txt = D.getElementById('dataStatusText');
+        if (!btn || !txt) return;
+        const st = dataStatusState;
+        btn.classList.remove('is-stale', 'is-failed');
+        if (!st) { txt.textContent = i18n('ds_loading'); return; }
+        if (st.failed) { btn.classList.add('is-failed'); txt.textContent = i18n('ds_fail'); return; }
+        const count = st.active === 0 ? i18n('ds_none') : st.active === 1 ? i18n('ds_one') : i18n('ds_many', { n: st.active });
+        if (st.newest == null) { txt.textContent = count; return; }
+        const age = Date.now() - st.newest;
+        let when;
+        if (age < 2 * 60 * 1000) when = i18n('ago_now');
+        else if (age < 60 * 60 * 1000) when = i18n('ago_min', { n: Math.round(age / 60000) });
+        else if (age < 24 * 60 * 60 * 1000) when = i18n('ago_hr', { n: Math.floor(age / 3600000) });
+        else when = fmtDateTime(st.newest);
+        const stale = age > DATA_STALE_MS;
+        btn.classList.toggle('is-stale', stale);
+        txt.textContent = `${count} · ${i18n('ds_updated', { t: when })}${stale ? ' · ' + i18n('ds_old') : ''}`;
+        btn.title = `${fmtDateTime(st.newest)} — ${LANG === 'fr' ? 'touchez pour recharger' : 'tap to reload'}`;
+      }
+      D.getElementById('dataStatus')?.addEventListener('click', () => location.reload());
+      setInterval(renderDataStatus, 60 * 1000);
+      langListeners.push(renderDataStatus);
 
       map.whenReady(() => { fitProvinceToView({ animate:false }); loadLocalFires(); });
 
@@ -4476,7 +4643,7 @@ const legendURLForLayer = (fullyQualifiedLayer)=>{
         const done = smokeFrames.filter(f => f.state === 'done' || f.state === 'error').length;
         const total = smokeFrames.length;
         if (total && errs === total){
-          smokeTsLabel.textContent = 'Smoke unavailable — see console';
+          smokeTsLabel.textContent = i18n('smoke_na');
           return;
         }
         const stamp = smokeFmt(smokeTimesMs[smokeIdx]);
@@ -5074,7 +5241,8 @@ initSmokeTimes();
           permanent: true, 
           direction: 'top', 
           className: 'city-label-tooltip', 
-          interactive: true 
+          interactive: true,
+          pane: 'cityLabelPane'   // below fire markers so a name never hides a fire 
         });
         
         marker.options._name = name;
@@ -5156,7 +5324,8 @@ initSmokeTimes();
               permanent: true, 
               direction: 'top', 
               className: 'city-label-tooltip', 
-              interactive: true 
+              interactive: true,
+          pane: 'cityLabelPane'   // below fire markers so a name never hides a fire 
             });
 
             const handler = () => cityToFires(largestCity.options._name, largestCity.getLatLng());
@@ -6148,21 +6317,24 @@ if (typeof map !== 'undefined' && map && map.on){
             if (userLocMarker) {
               LayerManager.layerState.clearLayerGroup(userLocLayer);
               userLocMarker = null;
+              cityProximityLayer.clearLayers();
+              closeNearbyPanel();
               return;
             }
             
-            // Otherwise, get location and show marker
+            // Otherwise, get location, show the dot and list fires within 30 km
+            // (cityToFires frames the user and those fires above the panel)
             if (navigator.geolocation) {
-              // Use Leaflet's locate method which will trigger locationfound event and show marker
+              showNearbyOnLocate = true;
+              notify(i18n('loc_finding'), 2000);
               map.locate({
-                setView: true,
-                maxZoom: 12,
+                setView: false,
                 enableHighAccuracy: true,
                 maximumAge: 30000,
                 timeout: 15000
               });
             } else {
-              alert('Geolocation is not supported by this browser.');
+              notify(i18n('loc_unsupported'), 4000);
             }
           });
         }
@@ -6931,7 +7103,7 @@ if (typeof map !== 'undefined' && map && map.on){
             showToast('PDF saved!');
           } catch(err){
             console.error('Map PDF export error:', err);
-            showToast('PDF export failed — see console.');
+            showToast('PDF export failed — please try again.');
           }
         });
       })();
@@ -7395,6 +7567,7 @@ if (typeof map !== 'undefined' && map && map.on){
 
                 const trendSVG = buildWeeklyChartSVG();
         return `
+          ${emergencyNoteHTML()}
           ${trendSVG}
           <div style="margin:10px 0"><b>Status (Active Only)</b></div>
           <div class="pie-wrap" aria-label="Fires by status pie chart">
@@ -8111,12 +8284,26 @@ doc.autoTable({
     
     <p><a href="https://github.com/jtgis/nbfiremap" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> github.com/jtgis/nbfiremap</a></p>
 
-    <p><strong>⚠️ Important:</strong> <em>This is an unofficial viewer created for educational and informational purposes. For official emergency information, always consult <a href="https://www.gnb.ca/en/topic/laws-safety/emergency-preparedness-alerts/fire-watch.html" target="_blank" rel="noopener">GNB Fire Watch</a>.</em></p>
-        
-    <p>🖱️ <strong>Navigation:</strong> Drag to move, scroll or use <b>+</b>/<b>−</b> to zoom. The <b>🔗 Overview</b> panel lets you toggle layers.</p>
+    ${emergencyNoteHTML()}
+    <p><strong>⚠️ Important:</strong> <em>This is an unofficial viewer created for educational and informational purposes. It does not show evacuation orders or road closures caused by fires. For official emergency information, always consult <a href="https://www.gnb.ca/en/topic/laws-safety/emergency-preparedness-alerts/fire-watch.html" target="_blank" rel="noopener">GNB Fire Watch</a>.</em></p>
+
+    <h3>Buttons</h3>
+    <ul class="help-buttons">
+      <li><i class="fa-solid fa-refresh"></i> <b>Reset</b> — zoom back out to all of New Brunswick.</li>
+      <li><i class="fa-solid fa-plus"></i> <i class="fa-solid fa-minus"></i> <b>Zoom</b> — or pinch / scroll. Drag to move the map.</li>
+      <li><i class="fa-solid fa-layer-group"></i> <b>Layers</b> — choose the base map and turn layers on or off (smoke, hotspots, perimeters, weather…).</li>
+      <li><i class="fa-solid fa-share-nodes"></i> <b>Share</b> — copy a link to this exact view, or save the map as a PDF.</li>
+      <li><i class="fa-solid fa-location-crosshairs"></i> <b>My location</b> — shows where you are and lists active fires within 30&nbsp;km, with distances. Tap it again to clear.</li>
+      <li><i class="fa-solid fa-smog"></i> <b>Smoke &amp; air quality</b> — smoke forecast with a timeline, plus air quality (AQHI) stations.</li>
+      <li><i class="fa-solid fa-road"></i> <b>Road events (511)</b> — closures, incidents, webcams and ferries.</li>
+      <li><i class="fa-solid fa-fire"></i> <b>nb fire watch</b> — opens the official GNB Fire Watch page.</li>
+      <li><i class="fa-solid fa-list"></i> <b>fire summary</b> — totals, area burned, fires by status, size and cause, with Excel/PDF export.</li>
+      <li><i class="fa-solid fa-clock-rotate-left"></i> <b>history</b> — step back through past days of the season and build a season report.</li>
+    </ul>
+    <p>📍 <strong>Nearby Fires:</strong> Tap any city or town name on the map (or use <b>My location</b>) to list active fires within 30&nbsp;km, with distance lines; tap an entry to zoom to that fire.</p>
+    <p>🕒 <strong>How current is it?</strong> The line under the buttons shows the number of active fires and when the fire data was last downloaded from the province (this happens automatically several times a day). If it turns amber the data may be out of date — tap it to reload, and check NB Fire Watch for the latest.</p>
     <p>⏰ <strong>Time Controls:</strong> The Smoke layer shows an animated timeline at the bottom of the map; Fire Risk, Fire Weather, and Fire Behavior show inline controls under their row. Use ▶ play or the slider to change the time.</p>
-    <p>📍 <strong>Nearby Fires:</strong> Click a city/town label or your location to list active fires within 30&nbsp;km, with distance lines; click any entry to zoom to that fire.</p>
-    <p>📊 <strong>Fire Summary:</strong> Use the <b>🔥 Summary</b> button in the bottom panel to view current fire statistics for New Brunswick, including total active fires, area burned, and fires by status. The summary updates automatically with the latest data.</p>
+    <p>🇫🇷 <strong>Français:</strong> Use the <b>FR</b> button beside the update line to switch the map, fire details and Nearby Fires to French.</p>
     
     <h3>📊 Available Layers</h3>
     ${layersHTML}
@@ -8204,7 +8391,7 @@ doc.autoTable({
         const listItems = [];
         const bounds = L.latLngBounds([cityLatLng]);
         if (!nearby.length) {
-          openNearbyPanel(name, `<div><b>${name}</b><br>No active fires within 30&nbsp;km.</div>`);
+          openNearbyPanel(name, `<div><b>${escHTML(name)}</b><br>${i18n('nb_none')}</div>${emergencyNoteHTML()}`);
           hideOverviewPanel();
           // Keep the city above the panel
           const pad = Math.round(Math.min(innerWidth, innerHeight) * 0.08);
@@ -8236,7 +8423,7 @@ doc.autoTable({
 
           const fname = rec.props.FIRE_NAME || rec.props.FIRE_ID || 'Fire';
           const statusKey = norm(rec.statusKey || rec.props?.FIRE_STAT_DESC_E || '—');
-          const statusLabel = statusKey.replace(/\b\w/g, c => c.toUpperCase());
+          const statusLabel = statusText(statusKey);
           const color = FireDataManager.getStatusColor(statusKey);
           return `<li>
             <a href="#" data-fireid="${rec.id}">
@@ -8249,10 +8436,11 @@ doc.autoTable({
         }).join('');
 
                 const html = `
-          <div><b>${name}</b></div>
-          <div><b>Active fires within 30&nbsp;km:</b></div>
-          <ol class="nearby-list">${listHTML}</ol>`;
-        openNearbyPanel('Nearby Fires', html);
+          <div><b>${escHTML(name)}</b></div>
+          <div><b>${i18n('nb_within')}</b></div>
+          <ol class="nearby-list">${listHTML}</ol>
+          ${emergencyNoteHTML()}`;
+        openNearbyPanel(i18n('nb_title'), html);
         // Click handling for list items (delegate)
                 nearbyBody.addEventListener('click', (evt) => {
           const a = evt.target.closest('a[data-fireid]'); 
