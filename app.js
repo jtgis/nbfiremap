@@ -50,7 +50,7 @@
           
           // View bounds and initial settings
           NB_BOUNDS: [[44.0, -69.5], [48.5, -62.0]],
-          INITIAL_VIEW: { center: [46.7, -66.2], zoom: 7 },
+          INITIAL_VIEW: { center: [46.5, -66.5], zoom: 8 },   // same start view as nbmap.ca
           
           // Local storage key for map view persistence
           LS_KEY: 'nbMapView'
@@ -3655,10 +3655,9 @@
         if (showNearbyOnLocate) { showNearbyOnLocate = false; notify(i18n('loc_err'), 5000); }
       });
 
+      // Start / reset view: fixed centre and zoom, matching nbmap.ca
       const fitProvinceToView = ({ animate=false } = {}) => {
-        const padX = Math.round(innerWidth  * 0.04);
-        const padY = Math.round(innerHeight * 0.04);
-        map.fitBounds(NB_BOUNDS, { paddingTopLeft:[padX,padY], paddingBottomRight:[padX,padY], animate });
+        map.setView(INITIAL_VIEW.center, INITIAL_VIEW.zoom, { animate });
       };
 
       // ---- Local fires (GeoJSON) + clustering -------------------------------
