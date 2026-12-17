@@ -65,6 +65,7 @@ Libraries: **[Leaflet 1.9](https://leafletjs.com/)** with Esri Leaflet, MarkerCl
 ├── 511/                  # latest 511 road data (hourly)
 ├── archive/              # daily snapshots for the History viewer
 ├── .github/workflows/    # erd.yml, 511.yml, archive.yml, minify.yml
+├── favicon.svg           # tab icon (matches the nbapps.ca logo)
 ├── og-preview.png        # social sharing image
 └── robots.txt, sitemap.xml
 ```
