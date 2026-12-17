@@ -8282,7 +8282,7 @@ doc.autoTable({
   return `
     <h2>🗺️ How to Use This Map</h2>
     
-    <p><a href="https://github.com/jtgis/nbfiremap" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> github.com/jtgis/nbfiremap</a></p>
+    <p><a href="https://github.com/jtgis/nbfiremap" target="_blank" rel="noopener"><i class="fa-brands fa-github"></i> github.com/jtgis/nbfiremap</a> · Part of <a href="https://nbapps.ca" target="_blank" rel="noopener">nbapps.ca</a>, a set of free New Brunswick maps.</p>
 
     ${emergencyNoteHTML()}
     <p><strong>⚠️ Important:</strong> <em>This is an unofficial viewer created for educational and informational purposes. It does not show evacuation orders or road closures caused by fires. For official emergency information, always consult <a href="https://www.gnb.ca/en/topic/laws-safety/emergency-preparedness-alerts/fire-watch.html" target="_blank" rel="noopener">GNB Fire Watch</a>.</em></p>
