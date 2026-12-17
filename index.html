@@ -255,28 +255,28 @@ See README.md for full setup and usage documentation.
 
   <!-- 3b. Left-side map controls (zoom, reset, layers, locate) -->
   <div id="leftControls" class="left-controls">
-    <button id="resetViewBtn" class="control-btn" type="button" title="Reset map view">
+    <button id="resetViewBtn" class="control-btn" type="button" title="Reset map view" aria-label="Reset map view">
       <i class="fa-solid fa-refresh"></i>
     </button>
-    <button class="control-btn" type="button" title="Zoom in">
+    <button class="control-btn" type="button" title="Zoom in" aria-label="Zoom in">
       <i class="fa-solid fa-plus"></i>
     </button>
-    <button class="control-btn" type="button" title="Zoom out">
+    <button class="control-btn" type="button" title="Zoom out" aria-label="Zoom out">
       <i class="fa-solid fa-minus"></i>
     </button>
-    <button id="mapToggleBtn" class="control-btn" type="button" aria-pressed="false" aria-expanded="false" title="Toggle layers">
+    <button id="mapToggleBtn" class="control-btn" type="button" aria-pressed="false" aria-expanded="false" title="Toggle layers" aria-label="Toggle layers">
       <i class="fa-solid fa-layer-group"></i>
     </button>
-    <button id="shareBtn" class="control-btn" type="button" title="Share or export map">
+    <button id="shareBtn" class="control-btn" type="button" title="Share or export map" aria-label="Share or export map">
       <i class="fa-solid fa-share-nodes"></i>
     </button>
-    <button class="control-btn" type="button" title="Find my location">
+    <button class="control-btn" type="button" title="Find my location" aria-label="Find my location">
       <i class="fa-solid fa-location-crosshairs"></i>
     </button>
-    <button id="airQualityBtn" class="control-btn" type="button" aria-pressed="false" title="Toggle Smoke &amp; Air Quality layers">
+    <button id="airQualityBtn" class="control-btn" type="button" aria-pressed="false" title="Toggle Smoke &amp; Air Quality layers" aria-label="Toggle Smoke &amp; Air Quality layers">
       <i class="fa-solid fa-smog"></i>
     </button>
-    <button id="roadInfoBtn" class="control-btn" type="button" aria-pressed="false" title="Toggle 511 Road Events">
+    <button id="roadInfoBtn" class="control-btn" type="button" aria-pressed="false" title="Toggle 511 Road Events" aria-label="Toggle 511 Road Events">
       <i class="fa-solid fa-road"></i>
     </button>
   </div>
@@ -285,35 +285,41 @@ See README.md for full setup and usage documentation.
   <div id="bottomPanel" class="bottom-panel">
     <div class="bottom-panel-legend" aria-label="Fire types legend">
       <input type="checkbox" id="fireStatusToggle" class="chip-cb" checked title="Toggle all fire markers">
-      <span class="legend-chip legend-chip-oc"><span class="chip-label-long">Out Of Control</span><span class="chip-label-short">Out of Ctrl</span></span>
-      <span class="legend-chip legend-chip-mon"><span class="chip-label-long">Being Monitored</span><span class="chip-label-short">Monitored</span></span>
-      <span class="legend-chip legend-chip-cont"><span class="chip-label-long">Contained</span><span class="chip-label-short">Contained</span></span>
-      <span class="legend-chip legend-chip-uc"><span class="chip-label-long">Under Control</span><span class="chip-label-short">Under Ctrl</span></span>
-      <span class="legend-chip legend-chip-pat"><span class="chip-label-long">Being Patrolled</span><span class="chip-label-short">Patrolled</span></span>
+      <span class="legend-chip legend-chip-oc"><span class="chip-label-long" data-i18n="st_oc">Out Of Control</span><span class="chip-label-short" data-i18n="st_oc_s">Out of Ctrl</span></span>
+      <span class="legend-chip legend-chip-mon"><span class="chip-label-long" data-i18n="st_mon">Being Monitored</span><span class="chip-label-short" data-i18n="st_mon_s">Monitored</span></span>
+      <span class="legend-chip legend-chip-cont"><span class="chip-label-long" data-i18n="st_cont">Contained</span><span class="chip-label-short" data-i18n="st_cont">Contained</span></span>
+      <span class="legend-chip legend-chip-uc"><span class="chip-label-long" data-i18n="st_uc">Under Control</span><span class="chip-label-short" data-i18n="st_uc_s">Under Ctrl</span></span>
+      <span class="legend-chip legend-chip-pat"><span class="chip-label-long" data-i18n="st_pat">Being Patrolled</span><span class="chip-label-short" data-i18n="st_pat_s">Patrolled</span></span>
     </div>
     <div id="burnBanLegendRow" class="bottom-panel-legend burn-ban-legend-row" aria-label="Burn ban legend">
       <input type="checkbox" id="burnBanToggle" class="chip-cb" checked title="Toggle burn ban layer">
-      <span class="burn-chip"><span class="burn-dot" style="background:#c0392b"></span>No burn</span>
-      <span class="burn-chip"><span class="burn-dot" style="background:#f5e642"></span><span class="chip-label-long">Restricted 8 p.m.–8 a.m.</span><span class="restrict-short"><span>Restricted</span><span class="restrict-time">8 p.m.–8 a.m.</span></span></span>
-      <span class="burn-chip"><span class="burn-dot burn-dot-open"></span>Burn permitted</span>
+      <span class="burn-chip"><span class="burn-dot" style="background:#c0392b"></span><span data-i18n="bb_no">No burn</span></span>
+      <span class="burn-chip"><span class="burn-dot" style="background:#f5e642"></span><span class="chip-label-long" data-i18n="bb_restr_l">Restricted 8 p.m.–8 a.m.</span><span class="restrict-short"><span data-i18n="bb_restr">Restricted</span><span class="restrict-time" data-i18n="bb_time">8 p.m.–8 a.m.</span></span></span>
+      <span class="burn-chip"><span class="burn-dot burn-dot-open"></span><span data-i18n="bb_ok">Burn permitted</span></span>
     </div>
     <div class="bottom-panel-actions">
       <button id="fireWatchBtn" class="action-btn" type="button">
         <i class="fa-solid fa-fire"></i>
-        <span>nb fire watch</span>
+        <span data-i18n="act_fw">nb fire watch</span>
       </button>
       <button id="fireSummaryBtn" class="action-btn" type="button">
         <i class="fa-solid fa-list"></i>
-        <span>fire summary</span>
+        <span data-i18n="act_sum">fire summary</span>
       </button>
       <button id="historyBtn" class="action-btn" type="button">
         <i class="fa-solid fa-clock-rotate-left"></i>
-        <span>history</span>
+        <span data-i18n="act_hist">history</span>
       </button>
       <button id="helpBtn" class="action-btn" type="button">
         <i class="fa-solid fa-question"></i>
-        <span>help</span>
+        <span data-i18n="act_help">help</span>
       </button>
+    </div>
+    <div class="data-status-row">
+      <button id="dataStatus" class="data-status" type="button" title="Tap to reload the latest data">
+        <span class="data-status-dot" aria-hidden="true"></span><span id="dataStatusText">Loading fires…</span>
+      </button>
+      <button id="langToggle" class="lang-toggle" type="button" lang="fr" title="Français" aria-label="Afficher en français">FR</button>
     </div>
   </div>
 
@@ -326,22 +332,34 @@ See README.md for full setup and usage documentation.
   <div id="disclaimerOverlay" class="fire-summary-overlay" role="presentation">
     <div class="fire-summary disclaimer-modal" role="dialog" aria-modal="true" aria-labelledby="disc-title">
       <header>
-        <h2 id="disc-title"><i class="fa-solid fa-circle-exclamation" style="color:var(--oc);margin-right:6px"></i> Disclaimer</h2>
+        <h2 id="disc-title"><i class="fa-solid fa-circle-exclamation" style="color:var(--oc);margin-right:6px"></i> <span data-i18n="disc_title">Disclaimer</span></h2>
       </header>
       <div class="body disclaimer-body">
-        <p><strong>nbfiremap</strong> is an <strong>unofficial</strong>, community-made project and is not affiliated with, endorsed by, or connected to any government agency.</p>
-        <p>Information displayed may be inaccurate, incomplete, or delayed. Always refer to official sources for critical decisions.</p>
+        <p data-i18n-html="disc_p1"><strong>nbfiremap</strong> is an <strong>unofficial</strong>, community-made project and is not affiliated with, endorsed by, or connected to any government agency.</p>
+        <p data-i18n="disc_p2">Information displayed may be inaccurate, incomplete, or delayed. Always refer to official sources for critical decisions.</p>
+        <p class="disclaimer-emergency" data-i18n-html="disc_p3">In an emergency call <strong>911</strong>. Evacuation orders come from official alerts — not this map.</p>
         <div class="disclaimer-actions">
           <a id="disclaimerProceed" href="#" class="disclaimer-btn disclaimer-btn-proceed">
-            <i class="fa-solid fa-arrow-right"></i> Proceed to nbfiremap
+            <i class="fa-solid fa-arrow-right"></i> <span data-i18n="disc_go">Proceed to nbfiremap</span>
           </a>
           <a href="https://www.gnb.ca/en/topic/laws-safety/emergency-preparedness-alerts/fire-watch.html" class="disclaimer-btn disclaimer-btn-official" target="_blank" rel="noopener noreferrer">
-            <i class="fa-solid fa-shield-halved"></i> Go to NB Fire Watch <span class="disclaimer-official-tag">Official</span>
+            <i class="fa-solid fa-shield-halved"></i> <span data-i18n="disc_fw">Go to NB Fire Watch</span> <span class="disclaimer-official-tag" data-i18n="disc_off">Official</span>
           </a>
         </div>
       </div>
     </div>
   </div>
+
+  <script>
+    /* Skip the disclaimer for 30 days once accepted (set in app.js). */
+    try {
+      var accepted = +localStorage.getItem('disclaimerAcceptedAt') || 0;
+      if (Date.now() - accepted < 30 * 864e5) {
+        var d = document.getElementById('disclaimerOverlay');
+        d.hidden = true; d.style.display = 'none';
+      }
+    } catch (e) {}
+  </script>
 
   <!-- 4b. Fire Summary modal - tabular fire data with export options -->
   <div id="fireSummaryOverlay" class="fire-summary-overlay" role="presentation" hidden>
@@ -353,7 +371,7 @@ See README.md for full setup and usage documentation.
           <span class="icon"><i class="fa-solid fa-file-excel"></i></span> Export Excel
         </button>
         <button id="fs-export-pdf" class="close-summary" type="button" title="Download PDF">
-          <span class="icon"><i class="fa-solid fa-file-pdf"></i></span> Export PDF
+          <span class="icon"><i class="fa-solid fa-file-arrow-down"></i></span> Export PDF
         </button>
         <button id="fs-close" class="close-summary" type="button">
           <span class="icon"><i class="fa-solid fa-xmark"></i></span> Close
@@ -407,7 +425,7 @@ See README.md for full setup and usage documentation.
         <h2 id="sr-title">Season Report</h2>
         <div style="display:flex;gap:8px;align-items:center">
           <button id="sr-export-pdf" class="close-summary" type="button" title="Download PDF">
-            <span class="icon"><i class="fa-solid fa-file-pdf"></i></span> Export PDF
+            <span class="icon"><i class="fa-solid fa-file-arrow-down"></i></span> Export PDF
           </button>
           <button id="sr-close" class="close-summary" type="button">
             <span class="icon"><i class="fa-solid fa-xmark"></i></span> Close
@@ -441,8 +459,8 @@ See README.md for full setup and usage documentation.
   <!-- 4f. Nearby Fires bottom sheet (shown after geolocation) -->
   <div id="nearbyPanel" class="nearby-panel" hidden>
     <header>
-      <div class="nearby-title" id="nearbyTitle">Nearby Fires</div>
-      <button id="nearbyClose" class="nearby-close" type="button" aria-label="Close nearby fires panel">Close</button>
+      <div class="nearby-title" id="nearbyTitle" data-i18n="nb_title">Nearby Fires</div>
+      <button id="nearbyClose" class="nearby-close" type="button" aria-label="Close nearby fires panel" data-i18n="close">Close</button>
     </header>
     <div id="nearbyBody"></div>
   </div>
@@ -458,7 +476,6 @@ See README.md for full setup and usage documentation.
   <!-- Leaflet core + ESRI plugins (pinned versions for long-term browser caching) -->
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script defer src="https://unpkg.com/esri-leaflet@3.0.19/dist/esri-leaflet.js"></script>
-  <script defer src="https://unpkg.com/esri-leaflet-image/dist/esri-leaflet-image.js"></script>
   <script defer src="https://unpkg.com/leaflet.locatecontrol@0.90.0/dist/L.Control.Locate.min.js"></script>
   <script defer src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script defer src="https://unpkg.com/esri-leaflet-cluster@3.0.1/dist/esri-leaflet-cluster.js"></script>
@@ -467,6 +484,19 @@ See README.md for full setup and usage documentation.
 
   <!-- Routing decoder + main app -->
   <script defer src="https://unpkg.com/@mapbox/polyline@1.2.1/src/polyline.js"></script>
-  <script defer src="app.js"></script>
+  <!-- app.min.js is rebuilt from app.js by .github/workflows/minify.yml.
+       Local testing (localhost / file) loads app.js directly so edits show up straight away. -->
+  <script>
+    (function () {
+      var local = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname);
+      document.addEventListener('DOMContentLoaded', function () { window.__nbDomReady = true; });
+      window.__nbLoadFullApp = function () {          // fallback if app.min.js is missing
+        var s = document.createElement('script'); s.src = 'app.js'; document.body.appendChild(s);
+      };
+      document.write(local
+        ? '<script defer src="app.js"><\/script>'
+        : '<script defer src="app.min.js" onerror="__nbLoadFullApp()"><\/script>');
+    })();
+  </script>
 </body>
 </html>

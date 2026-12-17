@@ -439,7 +439,7 @@ jobs:
           # rate limit) is an outage on their side: warn and retry next run.
           # Any other error (bad URL, changed data format, ...) means something
           # needs fixing here, so it still fails the run.
-          OUTAGE='\b5[0-9]{2} Server Error|HTTP 5[0-9]{2}\b|\b429\b|Too Many Requests|Bad Gateway|Service Unavailable|Gateway Time-?out|[Tt]imed? ?out|[Tt]imeout|ConnectionError|Connection (reset|refused|aborted)|RemoteDisconnected|Max retries exceeded'
+          OUTAGE='\b5[0-9]{2} Server Error|HTTP 5[0-9]{2}\b|\b429\b|Too Many Requests|Bad Gateway|Service Unavailable|Gateway Time-?out|[Tt]imed? ?out|[Tt]imeout|ConnectionError|Connection (reset|refused|aborted)|RemoteDisconnected|Max retries exceeded|'"'"'code'"'"': 5[0-9]{2}|Error invoking service|Error generating token'
           while IFS= read -r line; do
             echo "::warning title=Source server down::$line"
           done < <(grep -E "$OUTAGE" "$FAILED" || true)

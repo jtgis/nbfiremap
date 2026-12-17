@@ -1020,9 +1020,11 @@ body:not(.map-ui-hidden) .leaflet-top.leaflet-left {
 /* Share toast notification */
 .share-toast {
   position: fixed;
-  bottom: 120px;
+  top: calc(84px + env(safe-area-inset-top));
   left: 50%;
-  transform: translateX(-50%) translateY(20px);
+  max-width: min(88vw, 420px);
+  text-align: center;
+  transform: translateX(-50%) translateY(-12px);
   z-index: 4000;
   background: rgba(17,24,39,.92);
   color: #fff;
@@ -1326,3 +1328,39 @@ body:not(.map-ui-hidden) .leaflet-top.leaflet-left {
 .disabled { background:#fee; }
 .error { color:#b00020; font-size:.85rem; }
 .webcam-icon { filter: drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+
+/* ---- Data freshness line + language toggle (bottom panel) ---------------- */
+.data-status-row{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:-2px}
+.data-status{
+  display:inline-flex;align-items:center;gap:6px;min-width:0;
+  background:none;border:0;padding:2px 6px;border-radius:8px;cursor:pointer;
+  color:rgba(255,255,255,.82);font:600 11px/1.3 'Open Sans',system-ui,sans-serif;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.data-status:hover{background:rgba(255,255,255,.12)}
+.data-status:focus-visible,.lang-toggle:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.data-status #dataStatusText{overflow:hidden;text-overflow:ellipsis}
+.data-status-dot{flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px rgba(34,197,94,.25)}
+.data-status.is-stale{color:#fde68a}
+.data-status.is-stale .data-status-dot{background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.3)}
+.data-status.is-failed{color:#fecaca}
+.data-status.is-failed .data-status-dot{background:#ef4444;box-shadow:0 0 0 2px rgba(239,68,68,.3)}
+.lang-toggle{
+  flex:0 0 auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;
+  font:800 10px/1 'Open Sans',system-ui,sans-serif;letter-spacing:.04em;padding:4px 7px;border-radius:7px;cursor:pointer
+}
+.lang-toggle:hover{background:rgba(255,255,255,.22)}
+
+/* ---- Official-sources note (help, summary, nearby fires) ------------------ */
+.emergency-note{
+  display:flex;gap:10px;align-items:flex-start;margin:10px 0 12px;padding:10px 12px;border-radius:10px;
+  background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);font-size:13px;line-height:1.45
+}
+.emergency-note > i{color:var(--oc);margin-top:3px}
+.emergency-note a{font-weight:700;white-space:nowrap}
+.disclaimer-body .disclaimer-emergency{padding:8px 10px;border-radius:8px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3)}
+
+/* ---- Help: button list ---------------------------------------------------- */
+.help-buttons{list-style:none;padding-left:0}
+.help-buttons li{margin:6px 0}
+.help-buttons li > i{width:18px;text-align:center;opacity:.8;margin-right:4px}

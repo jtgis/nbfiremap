@@ -1,0 +1,52 @@
+name: Minify app.js
+
+# Keeps app.min.js (what index.html loads) in step with app.js.
+# Edit app.js as usual; this rebuilds app.min.js within a minute of each push.
+# If app.min.js is ever missing, index.html falls back to app.js automatically.
+
+on:
+  push:
+    branches: [main]
+    paths: ["app.js"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: minify
+  cancel-in-progress: true
+
+jobs:
+  minify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Minify
+        run: |
+          npx --yes terser@5.51.4 app.js --compress --mangle --comments false --output app.min.js
+          node --check app.min.js
+          ls -l app.js app.min.js
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.min.js
+          if git diff --cached --quiet; then
+            echo "app.min.js already up to date"
+            exit 0
+          fi
+          git commit -m "Rebuild app.min.js"
+          for i in 1 2 3 4; do
+            git pull --rebase && git push && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
