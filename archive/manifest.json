@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17",
+  "generated": "2026-12-18",
   "description": "Available archive dates for NBFireMap historical data. Each date has active_fires, out_fires, fire_perimeters, and 24h hotspots. fire_locations available from 2025-10-09 onward.",
   "dates": [
     "20250820",
@@ -446,7 +446,8 @@
     "20261210",
     "20261215",
     "20261216",
-    "20261217"
+    "20261217",
+    "20261218"
   ],
   "files": {
     "active_fires": "archive/erd/active_fires_{date}.geojson",
