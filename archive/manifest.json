@@ -457,7 +457,8 @@
     "20261225",
     "20261226",
     "20261227",
-    "20261228"
+    "20261228",
+    "20261229"
   ],
   "files": {
     "active_fires": "archive/erd/active_fires_{date}.geojson",
