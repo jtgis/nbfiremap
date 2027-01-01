@@ -50,13 +50,13 @@
     {
       "attributes": {
         "OBJECTID": 1,
-        "AVG_10Y_BURN": 788.1,
-        "AVG_10Y_FIRES": 279.0,
-        "LAST_YEARS_COUNT": 443.0,
-        "LAST_YEARS_BURN": 3414.9,
-        "THIS_YEARS_COUNT": 399.0,
-        "THIS_YEARS_BURN": 518.7,
-        "FETCHED_FROM_ERD": 1798764306
+        "AVG_10Y_BURN": 0.0,
+        "AVG_10Y_FIRES": null,
+        "LAST_YEARS_COUNT": null,
+        "LAST_YEARS_BURN": null,
+        "THIS_YEARS_COUNT": null,
+        "THIS_YEARS_BURN": null,
+        "FETCHED_FROM_ERD": 1798792126
       }
     }
   ]
